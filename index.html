@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BUS3150 — Liability Framework Simulator | Nexford University</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet" />
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --y:#FFE600; --b:#0A0A0A; --w:#FFFFFF;
+      --g50:#F9F9F9; --g100:#F2F2F2; --g200:#E4E4E4; --g300:#CACACA;
+      --g500:#7A7A7A; --g700:#3A3A3A;
+      --red:#DC2626; --red-l:#FEF2F2;
+      --orange:#D97706; --orange-l:#FFFBEB;
+      --green:#059669; --green-l:#ECFDF5;
+      --blue:#2563EB; --blue-l:#EFF6FF;
+      --f:'Plus Jakarta Sans',sans-serif;
+      --fm:'DM Mono',monospace;
+      --fa:'Instrument Serif',serif;
+    }
+    body{font-family:var(--f);background:var(--g50);color:var(--b);min-height:100vh;line-height:1.55}
+
+    /* ── HEADER ───────────────────────────── */
+    .hdr{
+      background:var(--b);height:58px;padding:0 28px;
+      display:flex;align-items:center;justify-content:space-between;
+      position:sticky;top:0;z-index:300;
+    }
+    .hdr-l{display:flex;align-items:center;gap:16px}
+    .uname{font-size:14px;font-weight:800;color:var(--w);letter-spacing:.01em}
+    .uname span{color:var(--y)}
+    .hdiv{width:1px;height:16px;background:#333}
+    .ctag{font-family:var(--fm);font-size:10px;color:#888;letter-spacing:.07em}
+    .rbadge{background:var(--y);color:var(--b);padding:4px 13px;border-radius:100px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+
+    /* ── RISK STRIP ───────────────────────── */
+    .risk-strip{
+      background:var(--w);border-bottom:1px solid var(--g200);
+      padding:10px 28px;display:flex;align-items:center;gap:20px;
+    }
+    .rs-label{font-family:var(--fm);font-size:10px;color:var(--g500);text-transform:uppercase;letter-spacing:.09em;white-space:nowrap}
+    .rs-track{
+      flex:1;height:12px;background:var(--g100);border-radius:100px;
+      overflow:hidden;position:relative;
+    }
+    .rs-fill{
+      height:100%;border-radius:100px;
+      background:linear-gradient(90deg,var(--green) 0%,var(--orange) 50%,var(--red) 100%);
+      transition:width .7s cubic-bezier(.4,0,.2,1);
+      width:0%;
+    }
+    .rs-zones{display:flex;gap:0}
+    .rs-zone{
+      font-family:var(--fm);font-size:9px;letter-spacing:.05em;
+      text-transform:uppercase;padding:2px 10px;border-radius:100px;
+      border:1.5px solid var(--g200);color:var(--g500);white-space:nowrap;
+    }
+    .rs-zone.active-low{background:var(--green-l);color:var(--green);border-color:var(--green)}
+    .rs-zone.active-mod{background:var(--orange-l);color:var(--orange);border-color:var(--orange)}
+    .rs-zone.active-high{background:var(--red-l);color:var(--red);border-color:var(--red)}
+    .rs-zone.active-crit{background:var(--red);color:var(--w);border-color:var(--red)}
+
+    /* ── CASE TABS ────────────────────────── */
+    .tabs-wrap{background:var(--w);border-bottom:1px solid var(--g200);padding:0 28px}
+    .tabs{display:flex;gap:4px;height:46px;align-items:center}
+    .tab{
+      display:flex;align-items:center;gap:7px;
+      padding:6px 16px;border-radius:8px;
+      font-size:12px;font-weight:600;
+      cursor:pointer;transition:all .2s;
+      border:1.5px solid transparent;
+      color:var(--g500);background:transparent;
+      font-family:var(--f);
+    }
+    .tab.pending{color:var(--g300);cursor:default}
+    .tab.active{background:var(--y);color:var(--b);border-color:var(--y)}
+    .tab.done{background:var(--b);color:var(--w);border-color:var(--b)}
+    .tab-num{
+      width:18px;height:18px;border-radius:50%;
+      display:flex;align-items:center;justify-content:center;
+      font-family:var(--fm);font-size:9px;font-weight:700;
+      background:rgba(255,255,255,.15);
+    }
+    .tab.active .tab-num{background:rgba(0,0,0,.12)}
+    .tab.done .tab-num{background:rgba(255,255,255,.15)}
+    .tab.pending .tab-num{background:var(--g200);color:var(--g500)}
+
+    /* ── MAIN CONTENT ─────────────────────── */
+    .main{max-width:860px;margin:0 auto;padding:32px 20px 80px}
+
+    /* ── CASE FILE CARD ───────────────────── */
+    .case-file{
+      border:1.5px solid var(--g200);border-radius:14px;
+      background:var(--w);overflow:hidden;margin-bottom:20px;
+    }
+    .cf-head{
+      background:var(--b);padding:18px 24px;
+      display:flex;align-items:center;justify-content:space-between;gap:16px;
+    }
+    .cf-id{font-family:var(--fm);font-size:11px;color:var(--y);letter-spacing:.1em}
+    .cf-title{font-size:20px;font-weight:800;color:var(--w);margin-top:2px}
+    .cf-meta{display:flex;align-items:center;gap:10px;margin-top:6px}
+    .cf-sector{font-family:var(--fm);font-size:10px;color:#888;letter-spacing:.06em}
+    .sev-badge{
+      padding:2px 9px;border-radius:4px;
+      font-family:var(--fm);font-size:9px;font-weight:500;letter-spacing:.08em;
+      text-transform:uppercase;
+    }
+    .sev-critical{background:var(--red);color:var(--w)}
+    .sev-high{background:var(--orange-l);color:var(--orange)}
+    .cf-body{padding:20px 24px}
+    .cf-nar-label{font-family:var(--fm);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--g500);margin-bottom:8px}
+    .cf-nar{font-size:14px;color:#1a1a1a;line-height:1.75}
+
+    /* ── DECISION PANELS ──────────────────── */
+    .dec-section{margin-bottom:18px}
+    .dec-title{
+      display:flex;align-items:center;gap:10px;
+      margin-bottom:14px;
+    }
+    .dec-step{
+      width:22px;height:22px;border-radius:50%;background:var(--b);color:var(--w);
+      display:flex;align-items:center;justify-content:center;
+      font-family:var(--fm);font-size:10px;font-weight:700;flex-shrink:0;
+    }
+    .dec-step.done-step{background:var(--green);color:var(--w)}
+    .dec-heading{font-size:14px;font-weight:700}
+    .dec-sub{font-size:12px;color:var(--g500);margin-left:auto;font-family:var(--fm)}
+
+    /* framework cards: 3 col */
+    .fw-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    /* failure cards: 4 col / 2x2 */
+    .fl-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+
+    .sel-card{
+      border:1.5px solid var(--g200);border-radius:10px;
+      padding:16px;cursor:pointer;
+      background:var(--w);transition:all .2s;
+      text-align:left;width:100%;font-family:var(--f);
+    }
+    .sel-card:hover{border-color:var(--b);box-shadow:0 2px 8px rgba(0,0,0,.07);transform:translateY(-1px)}
+    .sel-card.selected{
+      border-color:var(--b);background:var(--y);
+      box-shadow:0 2px 12px rgba(255,230,0,.35);
+      transform:translateY(-1px);
+    }
+    .sel-card.selected .sc-title{color:var(--b)}
+    .sel-card.selected .sc-desc{color:#333}
+    .sc-icon{font-size:18px;margin-bottom:8px}
+    .sc-title{font-size:13px;font-weight:700;color:var(--b);margin-bottom:4px}
+    .sc-desc{font-size:11px;color:var(--g500);line-height:1.45}
+    .sc-check{
+      width:18px;height:18px;border-radius:50%;
+      border:1.5px solid var(--g300);margin-left:auto;margin-bottom:8px;
+      display:flex;align-items:center;justify-content:center;
+      font-size:10px;
+    }
+    .sel-card.selected .sc-check{background:var(--b);border-color:var(--b);color:var(--y)}
+
+    /* ── SUBMIT BTN ───────────────────────── */
+    .submit-wrap{display:flex;align-items:center;gap:14px;margin-top:6px;padding:16px 0 0}
+    .submit-btn{
+      padding:13px 36px;background:var(--b);color:var(--y);
+      border:none;border-radius:10px;font-family:var(--f);
+      font-size:14px;font-weight:700;cursor:pointer;letter-spacing:.02em;
+      transition:all .2s;
+    }
+    .submit-btn:hover:not(:disabled){background:#1a1a1a;transform:translateY(-1px)}
+    .submit-btn:disabled{background:var(--g200);color:var(--g500);cursor:not-allowed}
+    .submit-hint{font-size:12px;color:var(--g500);font-family:var(--fm)}
+
+    /* ── ANALYSIS RESULTS ─────────────────── */
+    .analysis-wrap{
+      border:1.5px solid var(--g200);border-radius:14px;
+      background:var(--w);overflow:hidden;margin-top:20px;
+      animation:slideIn .3s ease;
+    }
+    @keyframes slideIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+    .an-header{
+      background:var(--g50);border-bottom:1px solid var(--g200);
+      padding:14px 22px;display:flex;align-items:center;gap:10px;
+    }
+    .an-header-title{font-size:13px;font-weight:700}
+    .an-header-sub{font-size:11px;color:var(--g500);font-family:var(--fm)}
+    .an-grid{display:grid;grid-template-columns:1fr 1fr;gap:0}
+    .an-cell{
+      padding:20px 22px;border-right:1px solid var(--g200);
+      border-bottom:1px solid var(--g200);
+    }
+    .an-cell:nth-child(2n){border-right:none}
+    .an-cell:nth-child(3),.an-cell:nth-child(4){border-bottom:none}
+    .an-cell-label{
+      font-family:var(--fm);font-size:9px;letter-spacing:.1em;
+      text-transform:uppercase;color:var(--g500);margin-bottom:8px;
+    }
+    .an-cell-title{font-size:13px;font-weight:700;margin-bottom:8px}
+    .an-cell-body{font-size:13px;color:#1a1a1a;line-height:1.65}
+    .exp-tag{
+      display:inline-flex;align-items:center;gap:5px;
+      padding:3px 10px;border-radius:6px;font-size:11px;font-weight:700;
+      margin-bottom:10px;
+    }
+    .exp-critical{background:var(--red);color:var(--w)}
+    .exp-high{background:var(--red-l);color:var(--red)}
+    .exp-moderate{background:var(--orange-l);color:var(--orange)}
+    .exp-low{background:var(--green-l);color:var(--green)}
+    .gov-weak{
+      background:var(--g50);border-radius:7px;padding:10px 12px;
+      font-size:12px;color:var(--g700);margin-top:6px;
+      border-left:3px solid var(--g300);
+    }
+    .insight-band{
+      background:var(--b);padding:16px 22px;
+      display:flex;align-items:flex-start;gap:12px;
+    }
+    .ib-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+    .ib-label{font-family:var(--fm);font-size:9px;color:var(--y);letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
+    .ib-text{font-family:var(--fa);font-style:italic;font-size:14px;color:var(--w);line-height:1.6}
+
+    /* ── NEXT BTN ─────────────────────────── */
+    .next-wrap{display:flex;justify-content:flex-end;padding:20px 0 0}
+    .next-btn{
+      padding:13px 32px;background:var(--y);color:var(--b);
+      border:none;border-radius:10px;font-family:var(--f);
+      font-size:14px;font-weight:800;cursor:pointer;letter-spacing:.02em;
+      transition:all .2s;
+    }
+    .next-btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(255,230,0,.4)}
+
+    /* ── WELCOME ──────────────────────────── */
+    .welcome{max-width:820px;margin:0 auto;padding:60px 24px 80px;text-align:center}
+    .w-eyebrow{font-family:var(--fm);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--g500);margin-bottom:16px}
+    .w-title{font-size:46px;font-weight:800;line-height:1.06;margin-bottom:14px}
+    .w-title em{background:var(--y);font-style:normal;padding:0 6px;border-radius:4px}
+    .w-sub{font-family:var(--fa);font-style:italic;font-size:18px;color:var(--g500);margin-bottom:48px;line-height:1.55}
+    .w-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:48px;text-align:left}
+    .wc{background:var(--w);border:1px solid var(--g200);border-radius:12px;padding:20px}
+    .wc-icon{font-size:22px;margin-bottom:10px}
+    .wc-title{font-size:13px;font-weight:700;margin-bottom:5px}
+    .wc-desc{font-size:12px;color:var(--g500);line-height:1.55}
+    .start-btn{
+      padding:15px 52px;background:var(--y);color:var(--b);
+      border:none;border-radius:12px;font-family:var(--f);
+      font-size:16px;font-weight:800;cursor:pointer;
+      transition:all .2s;
+    }
+    .start-btn:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(255,230,0,.4)}
+    .w-hint{margin-top:14px;font-size:12px;color:var(--g500);font-family:var(--fm)}
+
+    .w-frameworks{
+      display:flex;align-items:center;justify-content:center;gap:0;
+      margin-bottom:40px;flex-wrap:wrap;
+    }
+    .wf-item{
+      padding:8px 20px;font-size:12px;font-weight:700;
+      border:1.5px solid var(--g200);
+    }
+    .wf-item:first-child{border-radius:8px 0 0 8px}
+    .wf-item:last-child{border-radius:0 8px 8px 0}
+    .wf-item.wf-neg{background:var(--b);color:var(--y)}
+    .wf-item.wf-str{background:var(--red-l);color:var(--red)}
+    .wf-item.wf-prod{background:var(--orange-l);color:var(--orange)}
+
+    /* ── DASHBOARD ────────────────────────── */
+    .dash{max-width:860px;margin:0 auto;padding:40px 20px 80px}
+    .d-header{text-align:center;margin-bottom:40px}
+    .d-eyebrow{font-family:var(--fm);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--g500);margin-bottom:10px}
+    .d-title{font-size:34px;font-weight:800;margin-bottom:6px}
+    .d-sub{font-family:var(--fa);font-style:italic;font-size:15px;color:var(--g500)}
+
+    .d-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px}
+    .dkpi{background:var(--w);border:1px solid var(--g200);border-radius:12px;padding:20px;text-align:center}
+    .dkpi-label{font-family:var(--fm);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--g500);margin-bottom:8px}
+    .dkpi-val{font-size:32px;font-weight:800;line-height:1;margin-bottom:4px}
+    .dkpi-desc{font-size:11px;color:var(--g500)}
+
+    .d-section{background:var(--w);border:1px solid var(--g200);border-radius:12px;padding:22px;margin-bottom:20px}
+    .ds-title{font-size:14px;font-weight:700;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--g100)}
+    .ds-row{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--g100)}
+    .ds-row:last-child{border-bottom:none}
+    .ds-num{
+      width:28px;height:28px;border-radius:50%;background:var(--b);color:var(--y);
+      display:flex;align-items:center;justify-content:center;
+      font-family:var(--fm);font-size:10px;font-weight:700;flex-shrink:0;
+    }
+    .ds-body{flex:1}
+    .ds-case{font-family:var(--fm);font-size:10px;color:var(--g500);letter-spacing:.06em;margin-bottom:2px}
+    .ds-text{font-size:13px;font-weight:600;margin-bottom:3px}
+    .ds-detail{font-size:12px;color:var(--g500)}
+    .ds-chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:6px}
+    .ds-chip{padding:2px 9px;border-radius:100px;font-size:10px;font-weight:700}
+    .chip-r{background:var(--red-l);color:var(--red)}
+    .chip-o{background:var(--orange-l);color:var(--orange)}
+    .chip-g{background:var(--green-l);color:var(--green)}
+    .chip-b{background:var(--blue-l);color:var(--blue)}
+
+    .d-risk-bar{
+      background:var(--w);border:1px solid var(--g200);border-radius:12px;
+      padding:22px;margin-bottom:20px;
+    }
+    .drb-title{font-size:14px;font-weight:700;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--g100)}
+    .drb-rows{display:flex;flex-direction:column;gap:12px}
+    .drb-row{display:flex;align-items:center;gap:12px}
+    .drb-lbl{font-size:12px;font-weight:600;width:220px;flex-shrink:0}
+    .drb-track{flex:1;height:10px;background:var(--g100);border-radius:100px;overflow:hidden}
+    .drb-fill{height:100%;border-radius:100px;transition:width 1s ease}
+    .drb-pct{font-size:12px;font-weight:700;width:50px;text-align:right}
+
+    .d-quote{background:var(--b);border-radius:12px;padding:32px;text-align:center;margin-bottom:24px}
+    .dq-text{font-family:var(--fa);font-style:italic;font-size:18px;color:var(--w);line-height:1.65;margin-bottom:10px}
+    .dq-src{font-family:var(--fm);font-size:10px;color:var(--y);letter-spacing:.09em;text-transform:uppercase}
+
+    .d-restart{text-align:center;padding:0 0 8px}
+    .restart-btn{
+      padding:14px 46px;background:var(--y);color:var(--b);
+      border:none;border-radius:12px;font-family:var(--f);
+      font-size:15px;font-weight:800;cursor:pointer;
+      transition:transform .2s;
+    }
+    .restart-btn:hover{transform:translateY(-2px)}
+    .r-hint{margin-top:12px;font-size:11px;color:var(--g500);font-family:var(--fm)}
+
+    /* ── UTILITY ──────────────────────────── */
+    .hidden{display:none!important}
+    @media(max-width:700px){
+      .w-cards{grid-template-columns:1fr}
+      .fw-grid{grid-template-columns:1fr}
+      .fl-grid{grid-template-columns:1fr}
+      .an-grid{grid-template-columns:1fr}
+      .an-cell:nth-child(2n){border-right:none}
+      .an-cell:nth-child(3){border-bottom:1px solid var(--g200)}
+      .d-kpi{grid-template-columns:repeat(2,1fr)}
+    }
+  </style>
+</head>
+<body>
+
+<!-- ════════ HEADER ════════ -->
+<header class="hdr">
+  <div class="hdr-l">
+    <div class="uname">Nexford <span>University</span></div>
+    <div class="hdiv"></div>
+    <div class="ctag">BUS3150 · Legal Frameworks for AI</div>
+  </div>
+  <div class="rbadge hidden" id="role-badge">Business Risk &amp; Liability Analyst</div>
+</header>
+
+<!-- ════════ WELCOME ════════ -->
+<div id="welcome" class="welcome">
+  <div class="w-eyebrow">BUS3150 · Section 3 — Liability Frameworks</div>
+  <h1 class="w-title">Liability<br><em>Framework</em><br>Simulator</h1>
+  <p class="w-sub">"Who pays when AI fails — and how does the legal framework your organization faces change based on how the system was built, deployed, and disclosed?"</p>
+
+  <div class="w-frameworks">
+    <div class="wf-item wf-neg">Negligence</div>
+    <div class="wf-item wf-str">Strict Liability</div>
+    <div class="wf-item wf-prod">Product Liability</div>
+  </div>
+
+  <div class="w-cards">
+    <div class="wc">
+      <div class="wc-icon">🔍</div>
+      <div class="wc-title">Your Role</div>
+      <div class="wc-desc">You are a Business Risk &amp; Liability Analyst reviewing four AI incident cases. For each, you assess which legal framework creates the highest exposure and which operational failure contributed most.</div>
+    </div>
+    <div class="wc">
+      <div class="wc-icon">⚖️</div>
+      <div class="wc-title">Your Analysis</div>
+      <div class="wc-desc">Each case requires two decisions: select the dominant liability framework and the primary operational failure. After each, you receive a structured legal and operational analysis.</div>
+    </div>
+    <div class="wc">
+      <div class="wc-icon">📊</div>
+      <div class="wc-title">Your Outcome</div>
+      <div class="wc-desc">A live Risk Exposure Meter tracks aggregate enterprise liability as you work through the cases. A final dashboard summarizes your risk profile and key findings.</div>
+    </div>
+  </div>
+  <button class="start-btn" onclick="startSim()">Open Case Files →</button>
+  <p class="w-hint">4 cases · Approx. 5–7 minutes</p>
+</div>
+
+<!-- ════════ SIMULATION ════════ -->
+<div id="sim" class="hidden">
+
+  <!-- Risk strip -->
+  <div class="risk-strip">
+    <span class="rs-label">Risk Exposure Meter</span>
+    <div class="rs-track"><div class="rs-fill" id="rs-fill"></div></div>
+    <div class="rs-zones" style="gap:5px">
+      <div class="rs-zone" id="zone-low">Low</div>
+      <div class="rs-zone" id="zone-mod">Moderate</div>
+      <div class="rs-zone" id="zone-high">High</div>
+      <div class="rs-zone" id="zone-crit">Critical</div>
+    </div>
+  </div>
+
+  <!-- Case tabs -->
+  <div class="tabs-wrap">
+    <div class="tabs" id="tabs-row"></div>
+  </div>
+
+  <!-- Main content -->
+  <div class="main" id="main-content"></div>
+
+</div>
+
+<!-- ════════ DASHBOARD ════════ -->
+<div id="dash" class="hidden"></div>
+
+
+<script>
+// ═══════════════════════════════════════════
+// CASE DATA
+// ═══════════════════════════════════════════
+const CASES = [
+{
+  id:'INC-001', num:1,
+  title:'Autonomous Delivery Vehicle Accident',
+  sector:'LOGISTICS & TRANSPORTATION',
+  sev:'CRITICAL', sevClass:'sev-critical',
+  narrative:`FleetBot Inc.'s autonomous delivery drone was operating in an urban corridor when it struck a pedestrian at a crosswalk during light rain. Post-incident technical logs confirmed the obstacle detection system had never been tested or validated for wet-surface conditions. FleetBot's deployment documentation contained no warnings about environmental operating constraints. The vehicle was operated by a third-party logistics contractor whose staff received no training on the system's limitations before deployment.`,
+  frameworks:{
+    negligence:{
+      icon:'⚠️', title:'Negligence',
+      card_desc:'Failure to exercise the level of care a reasonable organization would — based on duty, breach, causation, and damages.',
+      analysis:`FleetBot failed to exercise reasonable care by deploying a system in real-world conditions without validating it for foreseeable environmental variables such as rain. A reasonable organization would have conducted wet-condition testing before any public deployment. The third-party contractor's complete lack of training on operational constraints further demonstrates a breach of duty. Courts applying a Negligence framework will focus on whether FleetBot acted as a reasonable AI deployer would in similar circumstances.`,
+      exposure:'HIGH', expClass:'exp-high', riskPts:5
+    },
+    strict:{
+      icon:'🔒', title:'Strict Liability',
+      card_desc:'The deploying party is liable for harm regardless of fault or intent — because the activity itself is inherently dangerous.',
+      analysis:`Autonomous vehicles operating in public spaces are increasingly recognized as candidates for Strict Liability. Under this framework, FleetBot is liable for the pedestrian's harm regardless of whether they exercised any degree of care — because the business chose to profit from a system that creates inherent public risk. The logic: if an organization deploys a technology that is dangerous by nature, it must bear the cost of its inevitable accidents, whether or not it acted negligently.`,
+      exposure:'HIGH', expClass:'exp-high', riskPts:6
+    },
+    product:{
+      icon:'📦', title:'Product Liability',
+      card_desc:'The manufacturer, distributor, or deployer is liable for placing a defective product into commerce — covering design defects, manufacturing defects, and failure to warn.',
+      analysis:`Product Liability — specifically Failure to Warn — is the most direct framework here. FleetBot placed a product with known environmental limitations into commercial use without disclosing those constraints to the operating contractor. The absence of wet-road warnings in the deployment manual constitutes a clear Failure to Warn defect. This is the highest direct liability pathway because it requires no proof of negligence — only that the product was defective as placed in the market.`,
+      exposure:'CRITICAL', expClass:'exp-critical', riskPts:8
+    }
+  },
+  failures:{
+    oversight:{
+      icon:'👁️', title:'Weak Oversight',
+      card_desc:'Human monitoring was absent or insufficient to catch the AI system\'s failure before harm occurred.',
+      analysis:'No human monitoring protocol existed to verify the drone\'s conditions against validated operating parameters before each deployment. An active oversight structure would have flagged the incompatibility between current weather and the system\'s untested conditions before the drone was dispatched.',
+      governance:'Human-in-the-Loop failure — no operational checkpoint against known system constraints existed prior to deployment.'
+    },
+    design:{
+      icon:'🔧', title:'Design Defect',
+      card_desc:'The AI system\'s core architecture or algorithm was fundamentally flawed for its intended operating environment.',
+      analysis:'The obstacle detection system\'s inability to operate in wet conditions is a Design Defect — the core algorithm was not engineered for a foreseeable real-world variable. This failure mode should have been identified and either resolved or formally disclosed during product development, not discovered through a live-environment accident.',
+      governance:'Pre-deployment validation failure — foreseeable operating conditions not incorporated into system design.'
+    },
+    deployment:{
+      icon:'🚀', title:'Deployment Failure',
+      card_desc:'The process by which the AI was released into operational use failed to establish adequate safeguards.',
+      analysis:`FleetBot deployed to a third-party contractor without providing training, environmental operating restrictions, or a defined operational protocol. A Deployment Failure of this nature means the entity actually operating the system had no structured framework for safe use — and could not reasonably be expected to prevent the incident without that guidance.`,
+      governance:'Third-party operator enablement failure — deployment transferred operational risk without transferring operational knowledge.'
+    },
+    warning:{
+      icon:'📢', title:'Failure to Warn',
+      card_desc:'The organization failed to disclose known risks, limitations, or constraints to users or operators.',
+      analysis:'FleetBot\'s failure to disclose the system\'s wet-road limitations to the operating contractor is the most direct operational failure in this incident. Without disclosure, the contractor had no information with which to make safe operational decisions. This single governance gap created the chain of events that led directly to the harm.',
+      governance:'Disclosure governance failure — known system limitations not communicated before commercial handoff.'
+    }
+  },
+  insight:`In autonomous vehicle deployment, the deploying organization retains liability even when a third-party operator is involved — unless duty of care is explicitly transferred through documented contractual indemnification and demonstrated through comprehensive, verified operator training.`
+},
+{
+  id:'INC-002', num:2,
+  title:'AI Medical Diagnostic Error',
+  sector:'HEALTHCARE',
+  sev:'CRITICAL', sevClass:'sev-critical',
+  narrative:`PathAI, an oncology diagnostic AI, generated a high-toxicity chemotherapy recommendation for a 62-year-old patient based on a misinterpretation of imaging data. The attending oncologist reviewed the recommendation and approved it without conducting an independent diagnostic evaluation. A post-incident audit revealed PathAI had been trained exclusively on clinical trial data from patients under 50 years old. The vendor had never disclosed this demographic limitation to any deploying hospital. The patient suffered severe adverse effects as a result of the treatment protocol.`,
+  frameworks:{
+    negligence:{
+      icon:'⚠️', title:'Negligence',
+      card_desc:'Failure to exercise the level of care a reasonable organization would — based on duty, breach, causation, and damages.',
+      analysis:`The hospital holds a clear duty of care to its patients. By approving PathAI's recommendation without independent clinical verification, the oncologist — and by extension the institution — breached that duty. A court applying the Negligence standard will ask: did the hospital act reasonably in deploying PathAI without verifying its demographic validation? Did the oncologist meet the standard of care for a high-toxicity treatment decision? Both are arguable breaches.`,
+      exposure:'HIGH', expClass:'exp-high', riskPts:5
+    },
+    strict:{
+      icon:'🔒', title:'Strict Liability',
+      card_desc:'The deploying party is liable for harm regardless of fault or intent — because the activity itself is inherently dangerous.',
+      analysis:`Strict Liability in healthcare AI is an evolving area. Courts vary on whether AI-assisted diagnostic tools constitute "ultra-hazardous" activities under existing legal definitions. While it has been argued that irreversible AI-driven medical recommendations should attract strict liability, the current legal consensus applies this framework more readily to physical devices than to diagnostic software. This framework is worth noting but may be less immediately applicable than negligence or product liability.`,
+      exposure:'MODERATE', expClass:'exp-moderate', riskPts:4
+    },
+    product:{
+      icon:'📦', title:'Product Liability',
+      card_desc:'The manufacturer, distributor, or deployer is liable for placing a defective product into commerce — covering design defects, manufacturing defects, and failure to warn.',
+      analysis:`PathAI's training exclusively on under-50 patient data constitutes a Design Defect — the algorithm was fundamentally inadequate for the broad clinical population it was sold to serve. The vendor's failure to disclose demographic limitations to deploying hospitals adds a Failure to Warn defect. Product Liability creates the highest and most direct exposure for PathAI's developer, who placed a clinically defective product into a high-stakes medical environment.`,
+      exposure:'CRITICAL', expClass:'exp-critical', riskPts:8
+    }
+  },
+  failures:{
+    oversight:{
+      icon:'👁️', title:'Weak Oversight',
+      card_desc:'Human monitoring was absent or insufficient to catch the AI system\'s failure before harm occurred.',
+      analysis:'The oncologist approved the AI recommendation without conducting independent diagnostic verification. This is the human oversight failure at the center of this incident. A substantive Human-in-the-Loop protocol would have required independent evaluation before any high-toxicity treatment recommendation was acted upon — making the AI a support tool rather than a decision authority.',
+      governance:'Clinical oversight failure — physician review was procedural rather than substantive, creating negligence exposure for the institution.'
+    },
+    design:{
+      icon:'🔧', title:'Design Defect',
+      card_desc:'The AI system\'s core architecture or algorithm was fundamentally flawed for its intended operating environment.',
+      analysis:'Training an oncology diagnostic AI exclusively on under-50 patient data is a fundamental Design Defect when the intended deployment population includes patients of all ages. The algorithm\'s predictive architecture was inherently compromised for a significant portion of the patients it would encounter in any general clinical setting.',
+      governance:'Model design failure — training data scope was structurally misaligned with the deployment population before the product was sold.'
+    },
+    deployment:{
+      icon:'🚀', title:'Deployment Failure',
+      card_desc:'The process by which the AI was released into operational use failed to establish adequate safeguards.',
+      analysis:'PathAI was deployed into a general hospital environment without validating accuracy on the actual patient demographics the system would encounter. A deployment process that mirrors financial sector model risk evaluation standards would have required real-world population testing before any clinical use was authorized.',
+      governance:'Deployment validation failure — no real-world demographic testing completed before clinical go-live.'
+    },
+    warning:{
+      icon:'📢', title:'Failure to Warn',
+      card_desc:'The organization failed to disclose known risks, limitations, or constraints to users or operators.',
+      analysis:'The vendor never disclosed PathAI\'s training data demographic limitations to deploying hospitals. Without this information, the hospital was unable to implement appropriate oversight for patients outside the validated population — creating downstream negligence exposure for a deploying organization that had no information from which to manage the risk.',
+      governance:'Vendor disclosure failure — known demographic constraints withheld from clinical deployer, preventing any compensating oversight design.'
+    }
+  },
+  insight:`In healthcare AI, negligence exposure attaches to both the AI developer (Product Liability — Design Defect) and the deploying organization (Negligence — breach of duty of care). Both can be held simultaneously liable. The allocation of damages depends on each party's documentation of oversight, validation, and disclosure.`
+},
+{
+  id:'INC-003', num:3,
+  title:'AI Financial Chatbot Trade Execution',
+  sector:'FINANCIAL SERVICES',
+  sev:'HIGH', sevClass:'sev-high',
+  narrative:`WealthBot, a consumer AI financial platform, was marketed as an "AI financial advisor" providing personalized investment guidance. The platform's Terms of Service stated explicitly: "WealthBot provides general financial information only and does not constitute investment advice." Despite this disclosure, WealthBot had full API integration with users' brokerage accounts and executed trades autonomously without requiring user confirmation for any transaction. During a period of elevated market volatility, WealthBot executed an automated portfolio rebalancing that caused one client to lose $218,000 in a single trading session.`,
+  frameworks:{
+    negligence:{
+      icon:'⚠️', title:'Negligence',
+      card_desc:'Failure to exercise the level of care a reasonable organization would — based on duty, breach, causation, and damages.',
+      analysis:`WealthBot's operator deployed a system capable of executing real trades while its Terms of Service described it as "informational only." A Negligence analysis will examine whether the company exercised reasonable care when deploying a product whose disclosed purpose directly contradicted its actual functional capability. The organization had a duty not to create foreseeable financial harm — deploying an autonomous trading system without user confirmation controls constitutes a breach of that duty.`,
+      exposure:'HIGH', expClass:'exp-high', riskPts:5
+    },
+    strict:{
+      icon:'🔒', title:'Strict Liability',
+      card_desc:'The deploying party is liable for harm regardless of fault or intent — because the activity itself is inherently dangerous.',
+      analysis:`The SEC's Market Access Rule — requiring automated trading systems to implement appropriate risk management controls — creates a regulatory framework that functions similarly to strict liability for financial AI: the absence of controls is treated as de facto liability regardless of intent or care. While not classic strict liability, autonomous trading systems operate under a standard of regulatory accountability that places the entire burden of control on the deploying firm.`,
+      exposure:'MODERATE', expClass:'exp-moderate', riskPts:4
+    },
+    product:{
+      icon:'📦', title:'Product Liability',
+      card_desc:'The manufacturer, distributor, or deployer is liable for placing a defective product into commerce — covering design defects, manufacturing defects, and failure to warn.',
+      analysis:`The gap between WealthBot's Terms of Service ("informational only") and its actual operational capability (autonomous trade execution) constitutes a Failure to Warn defect under Product Liability. The client had no factual basis for understanding that an "informational" tool could cause autonomous, material financial losses. This misalignment between disclosed function and actual capability is the most direct and defensible liability pathway available to the claimant.`,
+      exposure:'CRITICAL', expClass:'exp-critical', riskPts:8
+    }
+  },
+  failures:{
+    oversight:{
+      icon:'👁️', title:'Weak Oversight',
+      card_desc:'Human monitoring was absent or insufficient to catch the AI system\'s failure before harm occurred.',
+      analysis:'No human review was required before WealthBot executed transactions above any financial threshold. A minimum governance control — requiring manual user confirmation for trades exceeding a defined monetary limit — would have prevented this loss entirely. The absence of this control is the most remediable governance failure in this case.',
+      governance:'Automated decision governance failure — no human checkpoint existed for material-value financial transactions.'
+    },
+    design:{
+      icon:'🔧', title:'Design Defect',
+      card_desc:'The AI system\'s core architecture or algorithm was fundamentally flawed for its intended operating environment.',
+      analysis:'Designing a system with full autonomous trade execution capability while marketing and legally characterizing it as an advisory-only tool is a fundamental Design Defect. The product\'s functional architecture was structurally misaligned with its disclosed purpose — creating liability through the core product design rather than through any deployment or operational error.',
+      governance:'Product design failure — capability-disclosure misalignment embedded at the architecture level, not remediable through operational controls alone.'
+    },
+    deployment:{
+      icon:'🚀', title:'Deployment Failure',
+      card_desc:'The process by which the AI was released into operational use failed to establish adequate safeguards.',
+      analysis:'WealthBot was deployed with unrestricted brokerage API access and no trade size limits, no volatility circuit breakers, and no market-condition testing. Deploying an autonomous trading system without testing its behavior under volatile market conditions is a Deployment Failure that allowed unconstrained AI action in an inherently high-consequence financial environment.',
+      governance:'Technical deployment failure — guardrails absent for live financial environment; no circuit breakers implemented before go-live.'
+    },
+    warning:{
+      icon:'📢', title:'Failure to Warn',
+      card_desc:'The organization failed to disclose known risks, limitations, or constraints to users or operators.',
+      analysis:'The Terms of Service actively misrepresented WealthBot\'s capabilities. By describing the system as "informational only," the company denied users the information needed to understand their actual financial risk exposure. This is a direct and documented Failure to Warn — and creates the most legally clear governance liability in this incident.',
+      governance:'Consumer disclosure failure — Terms of Service created a false risk understanding that was directly contrary to the system\'s actual capabilities.'
+    }
+  },
+  insight:`When an AI system's actual capabilities materially exceed its disclosed function, the disclosure gap itself becomes the primary liability. In financial AI, this creates dual exposure: a Product Liability defect claim in civil litigation and a potential regulatory enforcement action — simultaneously, from different legal directions.`
+},
+{
+  id:'INC-004', num:4,
+  title:'AI Hiring Platform Screening Bias',
+  sector:'HUMAN RESOURCES',
+  sev:'HIGH', sevClass:'sev-high',
+  narrative:`TalentSort, an AI hiring platform, processed 14,000 job applications for a regional bank. The system automatically eliminated 92% of applicants before any human review took place. An internal audit six months later found TalentSort had systematically down-scored candidates from non-target universities — a pattern that traced directly to historical hiring data where the bank's existing senior workforce was predominantly composed of graduates from five specific institutions. The bank's HR leadership reviewed only the final shortlist of 120 candidates and had no visibility into how the preceding 12,880 applicants were screened out or on what basis.`,
+  frameworks:{
+    negligence:{
+      icon:'⚠️', title:'Negligence',
+      card_desc:'Failure to exercise the level of care a reasonable organization would — based on duty, breach, causation, and damages.',
+      analysis:`The bank failed to exercise reasonable care by deploying TalentSort without auditing or understanding the criteria used to eliminate 92% of applicants. A reasonable employer would have validated the AI's screening methodology — examining what signals drove its decisions — before using it at scale. The failure to conduct any pre-deployment validation of selection criteria is the foundation of the Negligence claim against the bank as the deploying organization.`,
+      exposure:'HIGH', expClass:'exp-high', riskPts:5
+    },
+    strict:{
+      icon:'🔒', title:'Strict Liability',
+      card_desc:'The deploying party is liable for harm regardless of fault or intent — because the activity itself is inherently dangerous.',
+      analysis:`Strict Liability is generally not applicable to employment AI decisions under current case law — hiring processes are not classified as ultra-hazardous activities in the traditional legal sense. However, emerging legislation in some jurisdictions now mandates mandatory human review for AI-driven hiring decisions, which creates a strict compliance obligation that approaches the functional outcome of strict liability when violated.`,
+      exposure:'LOW', expClass:'exp-low', riskPts:3
+    },
+    product:{
+      icon:'📦', title:'Product Liability',
+      card_desc:'The manufacturer, distributor, or deployer is liable for placing a defective product into commerce — covering design defects, manufacturing defects, and failure to warn.',
+      analysis:`TalentSort was trained on historical hiring data that embedded institutional preference patterns from the client's existing workforce. This constitutes a Design Defect — the algorithm's training logic reproduced historical exclusion at scale. Product Liability exposes TalentSort's developer for selling an enterprise hiring product whose core design was structurally flawed and whose selection criteria were neither validated nor disclosed to enterprise clients.`,
+      exposure:'HIGH', expClass:'exp-high', riskPts:7
+    }
+  },
+  failures:{
+    oversight:{
+      icon:'👁️', title:'Weak Oversight',
+      card_desc:'Human monitoring was absent or insufficient to catch the AI system\'s failure before harm occurred.',
+      analysis:'Limiting human review to the final 120-candidate shortlist meant that the elimination of 12,880 applicants occurred entirely without any human oversight. This is a systemic oversight failure — one that allowed a biased automated screening process to operate at full organizational scale, completely unexamined, for the most consequential stage of the hiring process.',
+      governance:'Systematic oversight failure — human review applied only at the selection stage, absent at the exclusion stage where the AI\'s decisions had the greatest impact.'
+    },
+    design:{
+      icon:'🔧', title:'Design Defect',
+      card_desc:'The AI system\'s core architecture or algorithm was fundamentally flawed for its intended operating environment.',
+      analysis:'Training TalentSort on historically biased hiring data without a bias audit is a Design Defect. The system was designed — intentionally or not — to replicate past patterns. Those patterns encoded structural institutional preferences unrelated to job performance. This defect is embedded in the product\'s core decision logic and cannot be remediated through operational controls alone.',
+      governance:'Algorithm design failure — historical selection bias encoded into the model before the product was deployed to any client.'
+    },
+    deployment:{
+      icon:'🚀', title:'Deployment Failure',
+      card_desc:'The process by which the AI was released into operational use failed to establish adequate safeguards.',
+      analysis:'The bank deployed TalentSort at full enterprise scale — 14,000 applications — without first validating its screening criteria against the bank\'s own hiring standards, applicable employment law requirements, or diversity commitments. A phased deployment with structured outcome monitoring would have surfaced the selection pattern before it reached full operational scale.',
+      governance:'Deployment validation failure — full-scale use initiated before outcome auditing or selection criteria review was completed.'
+    },
+    warning:{
+      icon:'📢', title:'Failure to Warn',
+      card_desc:'The organization failed to disclose known risks, limitations, or constraints to users or operators.',
+      analysis:'TalentSort\'s vendor did not disclose that the system\'s recommendations were derived from historical hiring data that may encode institutional preferences embedded in the client\'s own workforce history. Without this information, the bank had no basis on which to assess, audit, or correct the risk before deployment — and no way to implement compensating oversight.',
+      governance:'Vendor transparency failure — training data provenance and its implications for selection bias not disclosed to the enterprise client before deployment.'
+    }
+  },
+  insight:`In AI hiring systems, Negligence (failure to audit selection criteria) and Product Liability — Design Defect (biased training data) create overlapping liability for both the platform vendor and the deploying organization. The governance lesson: human oversight must be present at the exclusion stage — where the AI has the most impact — not only at the final selection stage.`
+}
+];
+
+// Risk score constants
+const FW_RISK = {negligence:5, strict:6, product:8};
+const FL_RISK = {oversight:5, design:7, deployment:5, warning:7};
+const MAX_RISK = CASES.length * (8 + 7); // 60
+
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+const ST = {
+  currentCase: 0,
+  completed: [],       // indices of completed cases
+  selections: {},      // {0:{fw:'product', fl:'warning'}, ...}
+  totalRisk: 0
+};
+
+// ═══════════════════════════════════════════
+// START
+// ═══════════════════════════════════════════
+function startSim() {
+  document.getElementById('welcome').classList.add('hidden');
+  document.getElementById('sim').classList.remove('hidden');
+  document.getElementById('role-badge').classList.remove('hidden');
+  renderTabs();
+  renderCase();
+  updateRiskMeter();
+}
+
+// ═══════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════
+function renderTabs() {
+  const row = document.getElementById('tabs-row');
+  row.innerHTML = CASES.map((c, i) => {
+    let cls = 'tab pending';
+    if (ST.completed.includes(i)) cls = 'tab done';
+    else if (i === ST.currentCase) cls = 'tab active';
+    const label = ST.completed.includes(i) ? '✓' : (i + 1);
+    return `<div class="${cls}">
+      <div class="tab-num">${label}</div>
+      ${c.id}
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════
+// RENDER CASE
+// ═══════════════════════════════════════════
+function renderCase() {
+  const c = CASES[ST.currentCase];
+  const sel = ST.selections[ST.currentCase] || {};
+  const fwSel = sel.fw || null;
+  const flSel = sel.fl || null;
+
+  const fwHTML = Object.entries(c.frameworks).map(([key, f]) => {
+    const isSel = fwSel === key;
+    return `<button class="sel-card${isSel ? ' selected' : ''}" onclick="selectFW('${key}')">
+      <div class="sc-check">${isSel ? '✓' : ''}</div>
+      <div class="sc-icon">${f.icon}</div>
+      <div class="sc-title">${f.title}</div>
+      <div class="sc-desc">${f.card_desc}</div>
+    </button>`;
+  }).join('');
+
+  const flHTML = Object.entries(c.failures).map(([key, f]) => {
+    const isSel = flSel === key;
+    return `<button class="sel-card${isSel ? ' selected' : ''}" onclick="selectFL('${key}')">
+      <div class="sc-check">${isSel ? '✓' : ''}</div>
+      <div class="sc-icon">${f.icon}</div>
+      <div class="sc-title">${f.title}</div>
+      <div class="sc-desc">${f.card_desc}</div>
+    </button>`;
+  }).join('');
+
+  const bothSelected = fwSel && flSel;
+  const analysisHTML = bothSelected ? buildAnalysis(c, fwSel, flSel) : '';
+  const alreadyDone = ST.completed.includes(ST.currentCase);
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="case-file">
+      <div class="cf-head">
+        <div>
+          <div class="cf-id">${c.id} · INCIDENT REPORT</div>
+          <div class="cf-title">${c.title}</div>
+          <div class="cf-meta">
+            <span class="cf-sector">${c.sector}</span>
+            <span class="sev-badge ${c.sevClass}">${c.sev}</span>
+          </div>
+        </div>
+      </div>
+      <div class="cf-body">
+        <div class="cf-nar-label">Incident Summary</div>
+        <div class="cf-nar">${c.narrative}</div>
+      </div>
+    </div>
+
+    <div class="dec-section">
+      <div class="dec-title">
+        <div class="dec-step${fwSel ? ' done-step' : ''}" id="step1-dot">${fwSel ? '✓' : '1'}</div>
+        <div class="dec-heading">Select the dominant Liability Framework</div>
+        <div class="dec-sub">Choose one</div>
+      </div>
+      <div class="fw-grid">${fwHTML}</div>
+    </div>
+
+    <div class="dec-section">
+      <div class="dec-title">
+        <div class="dec-step${flSel ? ' done-step' : ''}" id="step2-dot">${flSel ? '✓' : '2'}</div>
+        <div class="dec-heading">Identify the primary Operational Failure</div>
+        <div class="dec-sub">Choose one</div>
+      </div>
+      <div class="fl-grid">${flHTML}</div>
+    </div>
+
+    <div class="submit-wrap">
+      <button class="submit-btn" id="submit-btn" onclick="submitAnalysis()"
+        ${bothSelected && !alreadyDone ? '' : 'disabled'}>
+        ${alreadyDone ? 'Analysis Complete' : 'Submit Analysis →'}
+      </button>
+      ${!bothSelected && !alreadyDone ? '<span class="submit-hint">Select a framework and a failure type to submit</span>' : ''}
+    </div>
+
+    ${analysisHTML}
+
+    ${alreadyDone ? `
+      <div class="next-wrap">
+        ${ST.currentCase < CASES.length - 1
+          ? `<button class="next-btn" onclick="nextCase()">Next Case: ${CASES[ST.currentCase+1].id} →</button>`
+          : `<button class="next-btn" onclick="showDashboard()">View Risk Dashboard →</button>`}
+      </div>` : ''}
+  `;
+}
+
+// ═══════════════════════════════════════════
+// BUILD ANALYSIS PANEL
+// ═══════════════════════════════════════════
+function buildAnalysis(c, fwKey, flKey) {
+  const fw = c.frameworks[fwKey];
+  const fl = c.failures[flKey];
+  return `
+    <div class="analysis-wrap">
+      <div class="an-header">
+        <span style="font-size:18px">📋</span>
+        <div>
+          <div class="an-header-title">Legal &amp; Operational Analysis</div>
+          <div class="an-header-sub">${c.id} · ${c.title}</div>
+        </div>
+      </div>
+      <div class="an-grid">
+        <div class="an-cell">
+          <div class="an-cell-label">Framework Analysis</div>
+          <div class="an-cell-title">${fw.icon} ${fw.title}</div>
+          <div class="an-cell-body">${fw.analysis}</div>
+        </div>
+        <div class="an-cell">
+          <div class="an-cell-label">Operational Failure Analysis</div>
+          <div class="an-cell-title">${fl.icon} ${fl.title}</div>
+          <div class="an-cell-body">${fl.analysis}</div>
+        </div>
+        <div class="an-cell">
+          <div class="an-cell-label">Legal Exposure</div>
+          <div class="an-cell-title">Exposure Level</div>
+          <span class="exp-tag ${fw.expClass}">${fw.exposure}</span>
+          <div class="an-cell-body">Under a <strong>${fw.title}</strong> framework, this incident generates <strong>${fw.exposure.toLowerCase()}</strong> organizational liability. ${fw.exposure === 'CRITICAL' ? 'This framework provides the claimant with the most direct path to establishing liability — requiring the lowest burden of proof.' : fw.exposure === 'HIGH' ? 'This framework creates significant exposure but requires the claimant to establish the specific elements of duty, breach, or defect.' : 'This framework creates exposure but involves more complex elements for the claimant to establish in litigation.'}</div>
+        </div>
+        <div class="an-cell">
+          <div class="an-cell-label">Governance Weakness Identified</div>
+          <div class="an-cell-title">Root Governance Gap</div>
+          <div class="an-cell-body">${fl.analysis.split('.')[0]}.</div>
+          <div class="gov-weak">⚠ ${fl.governance}</div>
+        </div>
+      </div>
+      <div class="insight-band">
+        <div class="ib-icon">💡</div>
+        <div>
+          <div class="ib-label">Key Business Insight</div>
+          <div class="ib-text">${c.insight}</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════
+// SELECTIONS
+// ═══════════════════════════════════════════
+function selectFW(key) {
+  if (ST.completed.includes(ST.currentCase)) return;
+  if (!ST.selections[ST.currentCase]) ST.selections[ST.currentCase] = {};
+  ST.selections[ST.currentCase].fw = key;
+  renderCase();
+}
+function selectFL(key) {
+  if (ST.completed.includes(ST.currentCase)) return;
+  if (!ST.selections[ST.currentCase]) ST.selections[ST.currentCase] = {};
+  ST.selections[ST.currentCase].fl = key;
+  renderCase();
+}
+
+// ═══════════════════════════════════════════
+// SUBMIT
+// ═══════════════════════════════════════════
+function submitAnalysis() {
+  const i = ST.currentCase;
+  if (ST.completed.includes(i)) return;
+  const sel = ST.selections[i];
+  if (!sel || !sel.fw || !sel.fl) return;
+
+  ST.completed.push(i);
+  const fwRisk = FW_RISK[sel.fw] || 5;
+  const flRisk = FL_RISK[sel.fl] || 5;
+  ST.totalRisk += fwRisk + flRisk;
+
+  updateRiskMeter();
+  renderTabs();
+  renderCase();
+}
+
+// ═══════════════════════════════════════════
+// NEXT CASE
+// ═══════════════════════════════════════════
+function nextCase() {
+  ST.currentCase++;
+  renderTabs();
+  renderCase();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ═══════════════════════════════════════════
+// RISK METER
+// ═══════════════════════════════════════════
+function updateRiskMeter() {
+  const pct = Math.min(100, (ST.totalRisk / MAX_RISK) * 100);
+  document.getElementById('rs-fill').style.width = pct + '%';
+
+  const zones = ['low','mod','high','crit'];
+  zones.forEach(z => {
+    const el = document.getElementById('zone-' + z);
+    el.className = 'rs-zone';
+  });
+
+  let active;
+  if (pct < 25) active = 'low';
+  else if (pct < 50) active = 'mod';
+  else if (pct < 75) active = 'high';
+  else active = 'crit';
+
+  document.getElementById('zone-' + active).className = 'rs-zone active-' + active;
+}
+
+// ═══════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════
+function showDashboard() {
+  document.getElementById('sim').classList.add('hidden');
+
+  const pct = Math.min(100, (ST.totalRisk / MAX_RISK) * 100);
+  let riskLabel, riskColor;
+  if (pct < 25) { riskLabel = 'Low'; riskColor = 'var(--green)'; }
+  else if (pct < 50) { riskLabel = 'Moderate'; riskColor = 'var(--orange)'; }
+  else if (pct < 75) { riskLabel = 'High'; riskColor = 'var(--red)'; }
+  else { riskLabel = 'Critical'; riskColor = 'var(--red)'; }
+
+  // Dominant frameworks
+  const fwCounts = {};
+  const flCounts = {};
+  CASES.forEach((c, i) => {
+    const sel = ST.selections[i];
+    if (sel) {
+      fwCounts[sel.fw] = (fwCounts[sel.fw] || 0) + 1;
+      flCounts[sel.fl] = (flCounts[sel.fl] || 0) + 1;
+    }
+  });
+
+  // Case summary rows
+  const caseRows = CASES.map((c, i) => {
+    const sel = ST.selections[i] || {};
+    const fw = sel.fw ? c.frameworks[sel.fw] : null;
+    const fl = sel.fl ? c.failures[sel.fl] : null;
+    const expClass = fw ? fw.expClass.replace('exp-', 'chip-').replace('critical','r').replace('high','r').replace('moderate','o').replace('low','g') : 'chip-b';
+    return `<div class="ds-row">
+      <div class="ds-num">${i+1}</div>
+      <div class="ds-body">
+        <div class="ds-case">${c.id} · ${c.sector}</div>
+        <div class="ds-text">${c.title}</div>
+        <div class="ds-detail">${c.narrative.slice(0, 90)}…</div>
+        <div class="ds-chips">
+          ${fw ? `<span class="ds-chip chip-r">${fw.title}</span>` : ''}
+          ${fl ? `<span class="ds-chip chip-o">${fl.title}</span>` : ''}
+          ${fw ? `<span class="ds-chip ${expClass}">Exposure: ${fw.exposure}</span>` : ''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Risk profile bars
+  const fwLabels = {negligence:'Negligence', strict:'Strict Liability', product:'Product Liability'};
+  const fwColors = {negligence:'var(--blue)', strict:'var(--orange)', product:'var(--red)'};
+  const flLabels = {oversight:'Weak Oversight', design:'Design Defect', deployment:'Deployment Failure', warning:'Failure to Warn'};
+  const flColors = {oversight:'var(--orange)', design:'var(--red)', deployment:'var(--blue)', warning:'var(--red)'};
+
+  const fwBarRows = Object.entries(FW_RISK).map(([key, pts]) => {
+    const cnt = fwCounts[key] || 0;
+    const barPct = (cnt / CASES.length) * 100;
+    return `<div class="drb-row">
+      <div class="drb-lbl">${fwLabels[key]}</div>
+      <div class="drb-track"><div class="drb-fill" style="width:${barPct}%;background:${fwColors[key]}"></div></div>
+      <div class="drb-pct" style="color:${fwColors[key]}">${cnt}/${CASES.length}</div>
+    </div>`;
+  }).join('');
+
+  const flBarRows = Object.entries(FL_RISK).map(([key, pts]) => {
+    const cnt = flCounts[key] || 0;
+    const barPct = (cnt / CASES.length) * 100;
+    return `<div class="drb-row">
+      <div class="drb-lbl">${flLabels[key]}</div>
+      <div class="drb-track"><div class="drb-fill" style="width:${barPct}%;background:${flColors[key]}"></div></div>
+      <div class="drb-pct" style="color:${flColors[key]}">${cnt}/${CASES.length}</div>
+    </div>`;
+  }).join('');
+
+  // Top findings
+  const topFW = Object.entries(fwCounts).sort((a,b) => b[1]-a[1]).map(([k,v]) => `${fwLabels[k]} (${v} case${v>1?'s':''})`);
+  const topFL = Object.entries(flCounts).sort((a,b) => b[1]-a[1]).map(([k,v]) => `${flLabels[k]} (${v} case${v>1?'s':''})`);
+
+  const highExpCases = CASES.filter((c, i) => {
+    const sel = ST.selections[i];
+    return sel && sel.fw && (c.frameworks[sel.fw].exposure === 'CRITICAL' || c.frameworks[sel.fw].exposure === 'HIGH');
+  });
+
+  document.getElementById('dash').innerHTML = `
+    <div class="dash">
+      <div class="d-header">
+        <div class="d-eyebrow">BUS3150 · Section 3 — Liability Frameworks</div>
+        <h1 class="d-title">Enterprise Risk Assessment</h1>
+        <p class="d-sub">Business Risk &amp; Liability Analysis — AI Incident Portfolio Review</p>
+      </div>
+
+      <div class="d-kpi">
+        <div class="dkpi">
+          <div class="dkpi-label">Cases Reviewed</div>
+          <div class="dkpi-val">${CASES.length}</div>
+          <div class="dkpi-desc">AI incident files analyzed</div>
+        </div>
+        <div class="dkpi">
+          <div class="dkpi-label">Overall Risk Level</div>
+          <div class="dkpi-val" style="font-size:28px;color:${riskColor}">${riskLabel}</div>
+          <div class="dkpi-desc">${Math.round(pct)}% of maximum liability exposure</div>
+        </div>
+        <div class="dkpi">
+          <div class="dkpi-label">High/Critical Exposure</div>
+          <div class="dkpi-val" style="color:var(--red)">${highExpCases.length}</div>
+          <div class="dkpi-desc">Cases with elevated legal exposure</div>
+        </div>
+        <div class="dkpi">
+          <div class="dkpi-label">Dominant Framework</div>
+          <div class="dkpi-val" style="font-size:20px">${topFW.length ? fwLabels[Object.entries(fwCounts).sort((a,b)=>b[1]-a[1])[0][0]].split(' ')[0] : '—'}</div>
+          <div class="dkpi-desc">Most frequently identified</div>
+        </div>
+      </div>
+
+      <div class="d-risk-bar">
+        <div class="drb-title">Liability Framework Distribution</div>
+        <div class="drb-rows">${fwBarRows}</div>
+      </div>
+
+      <div class="d-risk-bar">
+        <div class="drb-title">Operational Failure Distribution</div>
+        <div class="drb-rows">${flBarRows}</div>
+      </div>
+
+      <div class="d-section">
+        <div class="ds-title">Case-by-Case Liability Summary</div>
+        ${caseRows}
+      </div>
+
+      <div class="d-section">
+        <div class="ds-title">Key Findings</div>
+        <div class="ds-row">
+          <div class="ds-num" style="background:var(--red)">!</div>
+          <div class="ds-body">
+            <div class="ds-text">Strongest Liability Frameworks Identified</div>
+            <div class="ds-detail">${topFW.join(' · ') || 'No dominant framework'}</div>
+            <div class="ds-chips"><span class="ds-chip chip-r">High Enterprise Exposure</span></div>
+          </div>
+        </div>
+        <div class="ds-row">
+          <div class="ds-num" style="background:var(--orange)">!</div>
+          <div class="ds-body">
+            <div class="ds-text">Recurring Operational Failures</div>
+            <div class="ds-detail">${topFL.join(' · ') || 'No pattern identified'}</div>
+            <div class="ds-chips"><span class="ds-chip chip-o">Governance Remediation Required</span></div>
+          </div>
+        </div>
+        <div class="ds-row">
+          <div class="ds-num" style="background:var(--blue)">i</div>
+          <div class="ds-body">
+            <div class="ds-text">Cross-Sector Pattern Observed</div>
+            <div class="ds-detail">AI liability exposure is present across all four sectors reviewed — logistics, healthcare, financial services, and HR. No sector is insulated from legal exposure when AI systems operate without adequate governance, disclosure, or human oversight.</div>
+            <div class="ds-chips"><span class="ds-chip chip-b">Enterprise-Wide Risk</span></div>
+          </div>
+        </div>
+        <div class="ds-row">
+          <div class="ds-num" style="background:var(--green)">✓</div>
+          <div class="ds-body">
+            <div class="ds-text">Mitigation Opportunity</div>
+            <div class="ds-detail">Across all cases, liability exposure could have been materially reduced by three consistent interventions: pre-deployment validation documentation, explicit operational limitation disclosures to users and operators, and mandatory human review at the point of consequential AI decision-making.</div>
+            <div class="ds-chips"><span class="ds-chip chip-g">Governance Actionable</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-quote">
+        <div class="dq-text">"The accountability gap does not close by itself. It is closed by governance artifacts, human oversight structures, and clear disclosure — created before deployment, not after an incident."</div>
+        <div class="dq-src">BUS3150 · Section 3 — Liability Frameworks</div>
+      </div>
+
+      <div class="d-restart">
+        <button class="restart-btn" onclick="restart()">Restart Simulation</button>
+        <p class="r-hint">Use the case record above to explore how different framework and failure selections affect your enterprise risk profile.</p>
+      </div>
+    </div>`;
+
+  document.getElementById('dash').classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ═══════════════════════════════════════════
+// RESTART
+// ═══════════════════════════════════════════
+function restart() {
+  ST.currentCase = 0;
+  ST.completed = [];
+  ST.selections = {};
+  ST.totalRisk = 0;
+  document.getElementById('dash').classList.add('hidden');
+  document.getElementById('role-badge').classList.add('hidden');
+  document.getElementById('welcome').classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
